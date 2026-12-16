@@ -185,3 +185,11 @@ All tests run without the robot. Except `integration_buttons_ros.py`, they also 
 | `README.dagger.md` | DAgger sessions, which frames count as expert corrections, export and merging |
 | `README.actual_tcp.md` | The measured-TCP action labels and the 16-value state format |
 | `README.inference.md` | Running a trained policy: bridge, sampler, gripper filter and trace |
+
+## 6. Contribution
+
+Our contribution to this project:
+
+- **Diffusion policy training code**: the code that trains the diffusion policy (see section 4.4).
+- **Robot tests and recordings**: we ran the trained policy on the UR3 and recorded the test runs.
+- **Results and reports**: the results and reports from this work (see section 3 and `reports/`).

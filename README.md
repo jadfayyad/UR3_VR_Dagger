@@ -191,5 +191,6 @@ All tests run without the robot. Except `integration_buttons_ros.py`, they also 
 Our contribution to this project:
 
 - **Diffusion policy training code**: the code that trains the diffusion policy (see section 4.4).
-- **demos, tests and recordings**: we recorded demosm ran the trained policy on the UR3 and recorded the test runs.
+- **VR + policy code for DAgger**: the code that runs the policy on the robot and lets the operator take over in VR to record DAgger corrections (`scripts/dagger_rollout.py`, `scripts/ros_dagger_bridge.py`, see section 4.5).
+- **Demos, tests and recordings**: we recorded demos, ran the trained policy on the UR3 and recorded the test runs.
 - **Results and reports**: the results and reports from this work (see section 3 and `reports/`).

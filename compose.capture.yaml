@@ -1,0 +1,75 @@
+name: vr-dagger-capture
+x-common: &common
+  image: vr-dagger-capture:humble
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.capture
+  network_mode: host
+  ipc: host
+  init: true
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  environment: &capture_env
+    ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-11}"
+    ROS_LOCALHOST_ONLY: "${ROS_LOCALHOST_ONLY:-1}"
+    ROS_LOG_DIR: /tmp/ros-logs
+    RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+    FASTRTPS_DEFAULT_PROFILES_FILE: /work/config/fastdds-udp.xml
+  volumes:
+    - ./scripts:/work/scripts:ro
+    - ./config:/work/config:ro
+    - ./data:/data
+    - ./plugins:/work/plugins:ro
+services:
+  cameras:
+    <<: *common
+    devices:
+      - source: "${WRIST_DEVICE:-/dev/video1}"
+        target: /dev/wrist
+        permissions: rwm
+      - source: "${EXTERNAL_DEVICE:-/dev/video3}"
+        target: /dev/external
+        permissions: rwm
+    group_add:
+      - "${VIDEO_GID:-44}"
+    command: [python3, /work/scripts/ros_cameras.py, --wrist, /dev/wrist, --external, /dev/external, --width, "640", --height, "480", --fps, "30", --gripper-topic, "${GRIPPER_TARGET_TOPIC:-/teleop/gripper_command}"]
+  recorder:
+    <<: *common
+    environment:
+      <<: *capture_env
+      RECORD_MIN_FREE_GB: "${RECORD_MIN_FREE_GB:-2}"
+    entrypoint: [/ros_entrypoint.sh, python3, /work/scripts/record_episode.py]
+  button_recorder:
+    <<: *common
+    environment:
+      <<: *capture_env
+      RECORD_MIN_FREE_GB: "${RECORD_MIN_FREE_GB:-2}"
+    entrypoint: [/ros_entrypoint.sh, python3, /work/scripts/record_toggle.py]
+    depends_on:
+      - cameras
+    stop_grace_period: 60s
+  policy_bridge:
+    <<: *common
+    entrypoint: [/ros_entrypoint.sh, python3, /work/scripts/ros_policy_bridge.py]
+    depends_on:
+      - cameras
+  policy_bridge_execute:
+    <<: *common
+    entrypoint: [/ros_entrypoint.sh, python3, /work/scripts/ros_policy_bridge.py, --allow-execution]
+    profiles: [execute]
+    depends_on:
+      - cameras
+
+  dagger_bridge:
+    <<: *common
+    entrypoint: [/ros_entrypoint.sh, python3, /work/scripts/ros_dagger_bridge.py, --allow-execution]
+    profiles: [dagger]
+
+  dagger_button_recorder:
+    <<: *common
+    environment:
+      <<: *capture_env
+      RECORD_MIN_FREE_GB: "${RECORD_MIN_FREE_GB:-2}"
+    entrypoint: [/ros_entrypoint.sh, python3, /work/scripts/record_toggle.py]
+    command: [--dagger, --output-root, /data/bags_dagger]
+    profiles: [dagger]
+    stop_grace_period: 60s

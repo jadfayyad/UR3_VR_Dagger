@@ -1,0 +1,30 @@
+[project]
+name = "vr-dagger"
+version = "0.1.0"
+description = "UR3 demonstrations and imitation learning"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    "lerobot[core_scripts,training,diffusion,smolvla]",
+    "torch==2.10.0",
+    "torchvision==0.25.0",
+    "torchcodec==0.10.0",
+    "rosbags>=0.11.9",
+    "lerobot_robot_ur3",
+]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.uv.sources]
+lerobot_robot_ur3 = { path = "plugins/lerobot_robot_ur3", editable = true }
+lerobot = { git = "https://github.com/huggingface/lerobot.git" }
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

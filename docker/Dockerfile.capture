@@ -1,0 +1,7 @@
+FROM ros:humble-ros-base-jammy
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-opencv ros-humble-sensor-msgs ros-humble-geometry-msgs \
+    ros-humble-rosbag2 ros-humble-ros2bag ros-humble-rosbag2-storage-default-plugins \
+    && rm -rf /var/lib/apt/lists/*
+ENV ROS_DOMAIN_ID=11 ROS_LOCALHOST_ONLY=1 ROS_LOG_DIR=/tmp/ros-logs
+WORKDIR /work

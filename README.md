@@ -191,5 +191,5 @@ All tests run without the robot. Except `integration_buttons_ros.py`, they also 
 Our contribution to this project:
 
 - **Diffusion policy training code**: the code that trains the diffusion policy (see section 4.4).
-- **Robot tests and recordings**: we ran the trained policy on the UR3 and recorded the test runs.
+- **demos, tests and recordings**: we recorded demosm ran the trained policy on the UR3 and recorded the test runs.
 - **Results and reports**: the results and reports from this work (see section 3 and `reports/`).

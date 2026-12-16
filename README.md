@@ -1,16 +1,11 @@
-# Targeted DAgger corrections for a UR3 pick-and-place diffusion policy
 
-Course project, Planning Algorithms in AI. Author: Jad Fayad. December 2026.
 
-## 1. Problem
-
+## 1. Setup
 A UR3 arm with a Robotiq gripper must **pick a blue ball, bring it to a goal, and place it on a tube**. The controller is a learned visuomotor **diffusion policy**. Its inputs are two camera images (external and wrist) and the robot state; it outputs a sequence of future gripper poses and gripper commands.
 
 The policy is trained by **imitation learning** from human demonstrations recorded in VR with a Meta Quest. Plain imitation learning (behaviour cloning) suffers from **compounding errors**: once the policy drifts into a state that no demonstration covered, it doesn't know how to recover.
 
 **DAgger** (Dataset Aggregation, Ross et al., 2011) addresses this. It runs the current policy, lets the expert label the states the policy actually visits, adds those labels to the dataset and retrains.
-
-**Research question.** With a fixed amount of operator time, does the policy improve more from **extra demonstrations** or from **DAgger corrections**? And can corrections be made cheaper by **targeting** them?
 
 ## 2. Method
 

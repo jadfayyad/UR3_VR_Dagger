@@ -46,6 +46,54 @@ Classic DAgger has the expert watch every full policy run. In our first experime
 | c1 | The grasp missed or was unstable | Approach and grasp of the ball |
 | c2 | The ball was not set on the tube | Final approach and release on the tube |
 
+### 2.3 Policy and vision encoder: from camera frames to actions
+
+The policy is LeRobot's Diffusion Policy (LeRobot 0.6.2, the commit pinned in `uv.lock`). The training scripts set only the options in the table below; everything else is LeRobot's default for that version.
+
+**1. Recording.** Two USB cameras, wrist (Logitech C930e) and external (RealSense RGB), are captured at 640×480 and 30 fps and published to ROS 2 (`scripts/ros_cameras.py`). They are recorded in a ROS 2 bag together with joint angles, measured TCP pose, gripper and control mode (`scripts/record_episode.py`).
+
+**2. Alignment and dataset.** The converter (`scripts/bag_dataset.py`, `scripts/convert_dataset.py`) puts all streams on a common **30 Hz grid**. At each grid point it takes the latest message of every stream; a frame with stale or missing data is rejected, never filled in. Each valid grid point becomes one LeRobot frame:
+
+| Key | Contents |
+|---|---|
+| `observation.images.wrist`, `observation.images.external` | RGB images 480×640, stored as H.264 video (CRF 18) |
+| `observation.state` | 16 values: 6 joint angles, measured TCP position (3) and orientation as the first two rotation-matrix columns (6), measured gripper closure (1) |
+| `action` | 10 values: TCP pose 8 frames (267 ms) later, measured (3 position + 6 orientation), and the gripper command (1) |
+
+**3. Normalisation.** Images are scaled to [0, 1] and normalised with the ImageNet mean and standard deviation (to match the pretrained backbone). State and action are min–max scaled to [−1, 1] with the dataset statistics.
+
+**4. Vision encoder (one per camera).** Each camera has its own encoder, with the same structure:
+
+```text
+image 3×480×640
+  → resize to 240×320                       (no crop, no augmentation)
+  → ResNet-18 without avgpool and fc        (ImageNet-pretrained, fine-tuned end-to-end, BatchNorm kept)
+  → feature map 512×8×10
+  → spatial softmax, 32 keypoints           (expected x,y position of 32 learned features → 64 numbers)
+  → Linear 64→64 + ReLU
+  → 64-dim image feature
+```
+
+**5. Conditioning vector.** For each of the last **2 observation steps** (n_obs_steps = 2), the state (16) and the two image features (2 × 64) are concatenated: 144 values per step, **288 values** in total. This vector conditions the denoising network.
+
+**6. Diffusion head.** A 1D convolutional U-Net (channels 256/512/1024) works on an action sequence of **16 steps × 10 values**.
+- **Training:** a random noise level out of 100 (DDPM schedule) is added to the true action sequence, and the U-Net learns to predict that noise (MSE loss, padding masked). The vision encoders are trained by the same loss.
+- **On the robot:** starting from pure noise, the sequence is denoised in **30 DDIM steps**. Of the 16 predicted actions, the **8** starting at the current time step are executed, then the policy runs again.
+
+| Setting | Value | Set by |
+|---|---|---|
+| Vision backbone | ResNet-18, ImageNet weights (`IMAGENET1K_V1`), fine-tuned | LeRobot default |
+| Separate encoder per camera | yes | LeRobot default |
+| Image size into ResNet | 240×320 (`resize_shape`), no crop (`crop_ratio` = 1.0) | training script / default |
+| Spatial softmax keypoints | 32 | LeRobot default |
+| Observation steps / horizon / executed actions | 2 / 16 / 8 | training script |
+| U-Net channels | 256, 512, 1024 | training script |
+| Noise schedule in training | DDPM, 100 steps | LeRobot default |
+| Sampler on the robot | DDIM, 30 steps | `config/workflow.env` |
+| Optimiser | Adam, learning rate 1e-4, betas (0.95, 0.999), weight decay 1e-6 | LeRobot default |
+| Batch size, precision, seed | 16, bf16, 42 | training script |
+| Training steps | 10,000 (final models) | training script |
+
 ## 3. Results
 
 **Experiment 2** used the fast demonstrations, the same settings for every model, 4 fixed start positions and 5 trials each. The values are positions where the phase succeeded.
